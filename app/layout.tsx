@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Noto_Sans_JP } from 'next/font/google'
 import { UsageTracker } from '@/components/UsageTracker'
+import { ReportButton } from '@/components/ReportButton'
 import './globals.css'
 
 const notoSansJP = Noto_Sans_JP({
@@ -54,6 +55,7 @@ export default function RootLayout({
         <div className="game-shell">
           <div className="game-stage">
             <div className="game-viewport">{children}</div>
+            <ReportButton />
           </div>
         </div>
         {process.env.NODE_ENV === 'production' && <Analytics />}
