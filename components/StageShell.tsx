@@ -38,7 +38,11 @@ export function StageShell({
   const activeIndex = STEPS.findIndex((s) => s.key === phase)
 
   return (
-    <main className="min-h-[var(--stage-h)] px-4 py-5 text-foreground" style={{ background: look.page }}>
+    <main
+      data-report-phase={STEPS[activeIndex]?.label}
+      className="min-h-[var(--stage-h)] px-4 py-5 text-foreground"
+      style={{ background: look.page }}
+    >
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
         <header
           className="flex items-center gap-3 rounded-3xl px-4 py-3 text-white shadow-[0_5px_0_rgba(14,75,105,0.3)]"

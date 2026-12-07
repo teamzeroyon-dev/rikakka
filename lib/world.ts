@@ -196,12 +196,3 @@ export const getMapRegion = (id: string) => mapRegions.find((r) => r.id === id)
 export const getRegionsForIsland = (islandId: string) => mapRegions.filter((r) => r.islandId === islandId)
 export const getNodesForRegion = (regionId: string) => sugorokuNodes.filter((n) => n.regionId === regionId)
 export const getSugorokuNode = (id: string) => sugorokuNodes.find((n) => n.id === id)
-export const getNodeIndex = (id: string) => sugorokuNodes.findIndex((n) => n.id === id)
-export const getPrevNode = (id: string) => sugorokuNodes[getNodeIndex(id) - 1] ?? null
-export const getPrevNodeInRegion = (id: string): SugorokuNode | null => {
-  const node = getSugorokuNode(id)
-  if (!node) return null
-  const regionNodes = getNodesForRegion(node.regionId)
-  const idx = regionNodes.findIndex((n) => n.id === id)
-  return regionNodes[idx - 1] ?? null
-}

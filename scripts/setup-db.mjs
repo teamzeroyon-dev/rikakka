@@ -56,6 +56,19 @@ const statements = [
     "awardedAt" timestamptz NOT NULL DEFAULT now(),
     UNIQUE ("weekStart", "userId")
   )`,
+  `CREATE TABLE IF NOT EXISTS reports (
+    id serial PRIMARY KEY,
+    "userId" text NOT NULL,
+    path text NOT NULL,
+    "screenTitle" text NOT NULL DEFAULT '',
+    categories text[] NOT NULL,
+    detail text NOT NULL DEFAULT '',
+    viewport text NOT NULL DEFAULT '',
+    "userAgent" text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'open',
+    "createdAt" timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS reports_status_created_idx ON reports (status, "createdAt" DESC)`,
   // The original setup script created problem_clears with a "clearedAt" column,
   // but the app's schema tracks "count" + "lastClearedAt". Bring older databases
   // (and any created by the old CREATE above) into line.

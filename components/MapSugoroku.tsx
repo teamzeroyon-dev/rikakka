@@ -1,4 +1,4 @@
-import { GRID_CELL, getPrevNodeInRegion, mapRegions, sugorokuNodes, themeColors, type SugorokuNode } from '@/lib/world'
+import { GRID_CELL, mapRegions, sugorokuNodes, themeColors, type SugorokuNode } from '@/lib/world'
 import { lerpClamp } from '@/lib/viewbox'
 import { getProblem } from '@/lib/problems'
 import { getChemStage } from '@/lib/quizProblems'
@@ -6,16 +6,16 @@ import { getScienceStage } from '@/lib/scienceStages'
 import { isFaded } from '@/lib/economy'
 import type { Save } from '@/lib/progress'
 
-export type NodeStatus = 'cleared' | 'available' | 'locked' | 'faded'
+// Every node is playable from the start; status only reflects past clears.
+export type NodeStatus = 'cleared' | 'available' | 'faded'
 
-export function getNodeStatus(node: SugorokuNode, prevNode: SugorokuNode | null, save: Save, debug = false): NodeStatus {
+export function getNodeStatus(node: SugorokuNode, save: Save): NodeStatus {
   const record = save.cleared[node.id]
   if (record) return isFaded(record.lastClearedAt) ? 'faded' : 'cleared'
-  const unlocked = debug || !prevNode || !!save.cleared[prevNode.id]
-  return unlocked ? 'available' : 'locked'
+  return 'available'
 }
 
-export function MapSugoroku({ k, save, highlightedNodeId, debug = false }: { k: number; save: Save; highlightedNodeId: string | null; debug?: boolean }) {
+export function MapSugoroku({ k, save }: { k: number; save: Save }) {
   const nodeOpacity = lerpClamp(k, 3.0, 3.6)
   const dotOpacity = lerpClamp(k, 1.4, 1.8) * (1 - nodeOpacity)
 
@@ -45,8 +45,7 @@ export function MapSugoroku({ k, save, highlightedNodeId, debug = false }: { k: 
         const from = sugorokuNodes[i]
         const to = node
         if (from.regionId !== to.regionId) return null
-        const status = getNodeStatus(to, from, save, debug)
-        const color = status === 'locked' ? '#B9BFC4' : themeColors[to.theme]
+        const color = themeColors[to.theme]
         const roadW = GRID_CELL * 0.42
         return (
           <g key={`${from.id}-${to.id}`} opacity={nodeOpacity} style={{ pointerEvents: 'none' }}>
@@ -65,52 +64,24 @@ export function MapSugoroku({ k, save, highlightedNodeId, debug = false }: { k: 
         )
       })}
       {sugorokuNodes.map((node) => {
-        const status = getNodeStatus(node, getPrevNodeInRegion(node.id), save, debug)
+        const status = getNodeStatus(node, save)
         const implemented = !!getProblem(node.id) || !!getChemStage(node.id) || !!getScienceStage(node.id)
         const themeColor = themeColors[node.theme]
-        const highlighted = highlightedNodeId === node.id
-        const dotColor = status === 'locked' ? '#B9BFC4' : themeColor
         const tile = GRID_CELL * 0.42
         const half = tile / 2
         return (
           <g key={node.id}>
-            <rect x={node.x - 3} y={node.y - 3} width={6} height={6} fill={dotColor} opacity={dotOpacity} style={{ pointerEvents: 'none' }} />
+            <rect x={node.x - 3} y={node.y - 3} width={6} height={6} fill={themeColor} opacity={dotOpacity} style={{ pointerEvents: 'none' }} />
             <g opacity={nodeOpacity} style={{ pointerEvents: nodeOpacity > 0.4 ? 'auto' : 'none' }}>
-              {status === 'available' && (
-                <rect
-                  x={node.x - half - 4}
-                  y={node.y - half - 4}
-                  width={tile + 8}
-                  height={tile + 8}
-                  rx={6}
-                  fill="none"
-                  stroke="#FFFFFF"
-                  strokeWidth={1.5}
-                  className="animate-node-pulse"
-                />
-              )}
-              {highlighted && (
-                <rect
-                  x={node.x - half - 6}
-                  y={node.y - half - 6}
-                  width={tile + 12}
-                  height={tile + 12}
-                  rx={7}
-                  fill="none"
-                  stroke="#FFFFFF"
-                  strokeWidth={2.5}
-                  className="animate-node-flash"
-                />
-              )}
               <rect
                 x={node.x - half}
                 y={node.y - half}
                 width={tile}
                 height={tile}
                 rx={5}
-                fill={status === 'locked' ? '#C9CFD4' : status === 'faded' ? `${themeColor}80` : themeColor}
+                fill={status === 'faded' ? `${themeColor}80` : themeColor}
                 stroke="#FFFFFF"
-                strokeWidth={status === 'available' ? 2 : 1.25}
+                strokeWidth={1.5}
               />
               {status === 'cleared' && (
                 <text x={node.x + half - 2} y={node.y - half + 9} fontSize={8.5} fontWeight={900} fill="#3D8A3D" stroke="#FFFFFF" strokeWidth={2} paintOrder="stroke">
@@ -120,11 +91,6 @@ export function MapSugoroku({ k, save, highlightedNodeId, debug = false }: { k: 
               {status === 'faded' && (
                 <text x={node.x + half - 2} y={node.y - half + 9} fontSize={7.5} fontWeight={900} fill="#3D3A38" stroke="#FFFFFF" strokeWidth={2} paintOrder="stroke">
                   ↻
-                </text>
-              )}
-              {status === 'locked' && (
-                <text x={node.x} y={node.y + 2.5} textAnchor="middle" fontSize={9} fontWeight={900} fill="#7A8288">
-                  鍵
                 </text>
               )}
               <text
@@ -141,7 +107,7 @@ export function MapSugoroku({ k, save, highlightedNodeId, debug = false }: { k: 
               >
                 {node.label}
               </text>
-              {!implemented && status !== 'locked' && (
+              {!implemented && (
                 <text x={node.x} y={node.y - half - 6} textAnchor="middle" fontSize={6.5} fontWeight={900} fill="#7A8288">
                   もうすぐ
                 </text>

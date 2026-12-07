@@ -52,6 +52,21 @@ export const usageWeekly = pgTable('usage_weekly', {
   weekUnique: unique().on(t.userId, t.weekStart),
 }))
 
+// Screen reports filed from the in-app "report this screen" button.
+// Category / status values live in lib/report-meta.ts.
+export const reports = pgTable('reports', {
+  id: serial('id').primaryKey(),
+  userId: text('userId').notNull(),
+  path: text('path').notNull(),
+  screenTitle: text('screenTitle').notNull().default(''),
+  categories: text('categories').array().notNull(),
+  detail: text('detail').notNull().default(''),
+  viewport: text('viewport').notNull().default(''),
+  userAgent: text('userAgent').notNull().default(''),
+  status: text('status').notNull().default('open'),
+  createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const weeklyRewards = pgTable('weekly_rewards', {
   id: serial('id').primaryKey(),
   weekStart: date('weekStart').notNull(),

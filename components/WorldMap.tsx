@@ -1,16 +1,13 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { X } from 'lucide-react'
 import {
   WORLD_H,
   WORLD_W,
   getMapRegion,
   getNodesForRegion,
-  getPrevNodeInRegion,
   getSugorokuNode,
   mapRegions,
-  themeColors,
   type MapRegion,
 } from '@/lib/world'
 import {
@@ -24,14 +21,13 @@ import {
   type VBState,
 } from '@/lib/viewbox'
 import { MapIsland } from '@/components/MapIsland'
-import { MapSugoroku, getNodeStatus } from '@/components/MapSugoroku'
+import { MapSugoroku } from '@/components/MapSugoroku'
 import { MapControls } from '@/components/MapControls'
 import { useSave } from '@/lib/progress'
 import { getProblem } from '@/lib/problems'
 import { getChemStage } from '@/lib/quizProblems'
 import { getScienceStage } from '@/lib/scienceStages'
 import { computeDiagnosis, THEME_INFO } from '@/lib/diagnosis'
-import { readDebug, writeDebug } from '@/lib/debug'
 
 type Toast = { id: number; message: string }
 type Pointer = { x: number; y: number }
@@ -58,25 +54,6 @@ export function WorldMap() {
   const initializedRef = useRef(false)
   const { save } = useSave()
   const [toast, setToast] = useState<Toast | null>(null)
-  const [lockedNode, setLockedNode] = useState<string | null>(null)
-  const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(null)
-  // Debug unlock. Starts false to match SSR, then reads ?debug= / localStorage
-  // after mount (avoids a hydration mismatch).
-  const [debug, setDebug] = useState(false)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const q = params.get('debug')
-    if (q === '1') writeDebug(true)
-    else if (q === '0') writeDebug(false)
-    setDebug(readDebug())
-    if (q !== null) window.history.replaceState(null, '', window.location.pathname)
-  }, [])
-  const toggleDebug = useCallback(() => {
-    setDebug((d) => {
-      writeDebug(!d)
-      return !d
-    })
-  }, [])
 
   useEffect(() => {
     vbRef.current = vb
@@ -144,29 +121,10 @@ export function WorldMap() {
   const tapInfo = useRef<{ x: number; y: number; time: number; moved: boolean } | null>(null)
   const lastTapRef = useRef<{ x: number; y: number; time: number } | null>(null)
 
-  const focusOnNode = useCallback(
-    (id: string) => {
-      const node = getSugorokuNode(id)
-      if (!node) return
-      const rect = getRect()
-      const targetW = clampW(Math.min(vbRef.current.w, WORLD_W / 4))
-      const targetH = deriveH(targetW, rect.width, rect.height)
-      animateTo({ x: node.x - targetW / 2, y: node.y - targetH / 2, w: targetW })
-      setHighlightedNodeId(id)
-      setTimeout(() => setHighlightedNodeId(null), 1200)
-    },
-    [animateTo],
-  )
-
   const handleNodeTap = useCallback(
     (nodeId: string) => {
       const node = getSugorokuNode(nodeId)
       if (!node) return
-      const status = getNodeStatus(node, getPrevNodeInRegion(nodeId), save, debug)
-      if (status === 'locked') {
-        setLockedNode(nodeId)
-        return
-      }
       if (node.regionId === 'kagaku') {
         if (!getChemStage(nodeId)) {
           showToast('じゅんびちゅう')
@@ -189,7 +147,7 @@ export function WorldMap() {
       }
       router.push(`/q/${nodeId}`)
     },
-    [save, router, showToast, debug],
+    [router, showToast],
   )
 
   const doubleTapZoom = useCallback(
@@ -346,8 +304,6 @@ export function WorldMap() {
           total: getNodesForRegion(currentRegion.id).length,
         }
       : null
-  const lockedNodeData = lockedNode ? getSugorokuNode(lockedNode) : null
-  const prevOfLocked = lockedNode ? getPrevNodeInRegion(lockedNode) : null
   // Surface the interest-diagnosis result on the home top bar.
   const diagTop = computeDiagnosis(save.cleared).topArchetype
   const diagnosisNear = diagTop ? THEME_INFO[diagTop].nearName : null
@@ -367,7 +323,7 @@ export function WorldMap() {
       >
         <rect x={-2000} y={-2000} width={WORLD_W + 4000} height={WORLD_H + 4000} fill="#CFE6EE" />
         <MapIsland k={k} />
-        <MapSugoroku k={k} save={save} highlightedNodeId={highlightedNodeId} debug={debug} />
+        <MapSugoroku k={k} save={save} />
       </svg>
 
       <MapControls
@@ -386,55 +342,6 @@ export function WorldMap() {
         </div>
       )}
 
-      {debug && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-4">
-          <button
-            onClick={toggleDebug}
-            className="pointer-events-auto rounded-full border-2 border-white bg-[#e2596b] px-4 py-2 text-xs font-black text-white shadow-[0_3px_0_#a4344a]"
-          >
-            🐞 DEBUG ぜんぶ開放中（タップで OFF）
-          </button>
-        </div>
-      )}
-
-      {lockedNodeData && (
-        <div className="absolute inset-x-0 bottom-0 z-30 animate-sheet-up rounded-t-3xl border-t-4 border-[#0e4b69] bg-white p-5 shadow-2xl">
-          <div className="mx-auto flex max-w-md flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-[#3d3a38]">これを あそぶには</h2>
-              <button
-                onClick={() => setLockedNode(null)}
-                aria-label="とじる"
-                className="flex size-9 items-center justify-center rounded-full bg-[#f1efe9]"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            {prevOfLocked ? (
-              <button
-                onClick={() => {
-                  setLockedNode(null)
-                  focusOnNode(prevOfLocked.id)
-                }}
-                className="flex items-center gap-3 rounded-2xl border-2 border-[#e4dfce] bg-[#fdf9ef] p-4 text-left"
-              >
-                <span
-                  className="flex size-12 items-center justify-center rounded-xl text-lg font-black text-white"
-                  style={{ backgroundColor: themeColors[prevOfLocked.theme] }}
-                >
-                  
-                </span>
-                <span className="flex-1">
-                  <span className="block text-sm font-black text-[#3d3a38]">{prevOfLocked.label}</span>
-                  <span className="block text-xs text-[#8a8478]">まず、ここに 行ってみよう</span>
-                </span>
-              </button>
-            ) : (
-              <p className="text-sm text-[#8a8478]">さいしょの もんだいだよ。</p>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

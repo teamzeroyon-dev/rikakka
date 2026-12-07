@@ -47,6 +47,7 @@
 
 :root {
   color-scheme: light;
+  --font-noto-sans-jp: 'Noto Sans JP';
   --background: #fffbf5;
   --foreground: #3d3a38;
   --lever-line: #3d3a38;
